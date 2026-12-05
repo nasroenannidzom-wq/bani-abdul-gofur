@@ -173,7 +173,7 @@ export default function App() {
     sesiPengguna.peran === 'super_admin' || sesiPengguna.peran === 'admin_cabang'
 
   return (
-    <div className="mx-auto min-h-screen max-w-md bg-slate-50 p-4 shadow-xl">
+    <div className="mx-auto min-h-screen max-w-md bg-slate-50 p-4 pb-28 shadow-xl">
       {/* Bilah Status Pengguna di Bagian Atas */}
       <div className="mb-3 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-2xs">
         <div className="flex items-center gap-1.5">
@@ -204,11 +204,11 @@ export default function App() {
       {menu === 'kas' && <KasHaul />}
       {menu === 'info' && <HaulDanInfo sesiPengguna={sesiPengguna} />}
 
-      {/* Navigasi Bawah */}
+      {/* Navigasi Bawah (Digeser ke atas bottom-11 agar tidak tertutup lencana Netlify) */}
       <nav
-        className={`fixed bottom-0 left-0 right-0 z-40 mx-auto grid max-w-md ${
+        className={`fixed bottom-11 left-0 right-0 z-40 mx-auto grid max-w-md ${
           isAdmin ? 'grid-cols-6' : 'grid-cols-5'
-        } border-t border-slate-200 bg-white py-2 text-[10px] font-medium text-slate-500 shadow-lg`}
+        } border-t border-b border-slate-200 bg-white py-2 text-[10px] font-medium text-slate-500 shadow-lg`}
       >
         <button
           onClick={() => setMenu('nasab')}
@@ -272,6 +272,9 @@ export default function App() {
           Info/Haul
         </button>
       </nav>
+
+      {/* Ruang Bawah untuk Lencana Netlify */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 mx-auto h-11 max-w-md bg-slate-100/95" />
     </div>
   )
 }
