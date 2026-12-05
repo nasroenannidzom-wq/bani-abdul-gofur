@@ -203,7 +203,7 @@ export default function PohonNasab() {
     .sort((a, b) => a - b)
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-6">
       <div className="rounded-2xl bg-gradient-to-br from-emerald-800 to-emerald-950 p-4 text-white shadow-md">
         <h1 className="text-lg font-bold tracking-tight">Pohon Nasab Bani Abdul Gofur</h1>
         <p className="mt-0.5 text-xs text-emerald-100">
@@ -233,39 +233,39 @@ export default function PohonNasab() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-xs">
-        <div className="flex gap-1">
-          <button
-            onClick={() => setModeTampilan('bagan')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              modeTampilan === 'bagan'
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            <Network className="h-3.5 w-3.5" />
-            Bagan Pohon
-          </button>
-          <button
-            onClick={() => setModeTampilan('daftar')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              modeTampilan === 'daftar'
-                ? 'bg-emerald-700 text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            <LayoutList className="h-3.5 w-3.5" />
-            Daftar Kartu
-          </button>
-        </div>
+      {/* 3 Tombol Sejajar 1 Baris di Layar HP */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
+        <button
+          onClick={() => setModeTampilan('bagan')}
+          className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[11px] font-bold transition ${
+            modeTampilan === 'bagan'
+              ? 'bg-emerald-700 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-600'
+          }`}
+        >
+          <Network className="h-3.5 w-3.5 shrink-0" />
+          <span>Bagan Pohon</span>
+        </button>
+
+        <button
+          onClick={() => setModeTampilan('daftar')}
+          className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[11px] font-bold transition ${
+            modeTampilan === 'daftar'
+              ? 'bg-emerald-700 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-600'
+          }`}
+        >
+          <LayoutList className="h-3.5 w-3.5 shrink-0" />
+          <span>Daftar Kartu</span>
+        </button>
 
         <button
           onClick={unduhBaganPng}
           disabled={sedangUnduh}
-          className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-amber-700"
+          className="flex items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-amber-600 px-2 py-2 text-[11px] font-bold text-white shadow-xs hover:bg-amber-700"
         >
-          <Download className="h-3.5 w-3.5" />
-          {sedangUnduh ? 'Mengunduh...' : 'Download Bagan'}
+          <Download className="h-3.5 w-3.5 shrink-0" />
+          <span>{sedangUnduh ? 'Proses...' : 'Download Bagan'}</span>
         </button>
       </div>
 
