@@ -10,7 +10,6 @@ import {
   Search,
   Phone,
   GitFork,
-  ArrowLeft,
   Download,
   LayoutList,
   Network,
@@ -20,8 +19,8 @@ import {
 
 export default function PohonNasab() {
   const [anggota, setAnggota] = useState([])
-  const [tabAktif, setTabAktif] = useState('induk') // 'induk' | 'menantu'
-  const [modeTampilan, setModeTampilan] = useState('bagan') // 'bagan' | 'daftar'
+  const [tabAktif, setTabAktif] = useState('induk')
+  const [modeTampilan, setModeTampilan] = useState('bagan')
   const [kataKunci, setKataKunci] = useState('')
   const [profilTerpilih, setProfilTerpilih] = useState(null)
   const [menantuFokus, setMenantuFokus] = useState(null)
@@ -112,39 +111,28 @@ export default function PohonNasab() {
   const daftarIdInduk = new Set(dataInduk.map((a) => a.id))
   const akarPohon = dataInduk.filter((a) => !a.ayah_id || !daftarIdInduk.has(a.ayah_id))
 
-  // Komponen Kotak Nama Ringkas (Tanpa Foto)
   function KotakNama({ orang, adalahPasangan = false }) {
     const isWafat = orang.status_hidup === 'wafat'
-    const namaTampil = [orang.gelar_depan, orang.nama_lengkap, orang.gelar_belakang]
-      .filter(Boolean)
-      .join(' ')
+    const namaTampil = [orang.gelar_depan, orang.nama_lengkap].filter(Boolean).join(' ')
 
-    let gayaKotak = 'border-emerald-500 bg-white text-slate-800 hover:border-emerald-700'
+    let gayaKotak = 'border-emerald-600 bg-white text-emerald-950'
     if (isWafat) {
-      gayaKotak =
-        'border-slate-300 bg-gradient-to-b from-white to-slate-200/90 text-slate-600'
+      gayaKotak = 'border-slate-300 bg-gradient-to-b from-white to-slate-200 text-slate-700'
     } else if (adalahPasangan) {
-      gayaKotak = 'border-amber-400 bg-amber-50/70 text-slate-800 hover:border-amber-600'
+      gayaKotak = 'border-amber-500 bg-amber-50/70 text-amber-950'
     }
 
     return (
       <div
         onClick={() => setProfilTerpilih(orang)}
-        className={`min-w-[125px] max-w-[160px] cursor-pointer rounded-xl border-2 px-3 py-2 text-center shadow-xs transition active:scale-95 ${gayaKotak}`}
+        className={`min-w-[115px] max-w-[145px] cursor-pointer rounded-xl border-2 px-3 py-2 text-center shadow-xs transition hover:scale-[1.03] active:scale-95 ${gayaKotak}`}
       >
-        <p className="text-xs font-bold leading-snug">
+        <p className="text-[11px] font-extrabold leading-tight">
           {isWafat ? (orang.jenis_kelamin === 'L' ? 'Alm. ' : 'Almh. ') : ''}
           {namaTampil}
         </p>
-
-        {orang.cabang_keluarga?.nama_cabang && !adalahPasangan && (
-          <span className="mt-1 inline-block rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
-            {orang.cabang_keluarga.nama_cabang}
-          </span>
-        )}
-
         {isWafat && (
-          <span className="mt-0.5 block text-[10px] font-medium text-slate-500">
+          <span className="mt-1 inline-block rounded bg-slate-200/90 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600">
             {orang.tahun_wafat ? `Wafat ${orang.tahun_wafat}` : 'Wafat'}
           </span>
         )}
@@ -152,14 +140,12 @@ export default function PohonNasab() {
     )
   }
 
-  // Komponen Rekursif Cabang Pohon Silsilah (Garis Bercabang)
   function CabangPohon({ orang }) {
     const pasanganList = cariPasangan(orang.id)
     const anakList = cariAnak(orang.id)
 
     return (
       <div className="flex flex-col items-center">
-        {/* Baris Orang Tua & Pasangan */}
         <div className="flex items-center justify-center gap-1">
           <KotakNama orang={orang} />
 
@@ -167,7 +153,7 @@ export default function PohonNasab() {
             <div key={pasangan.id} className="flex items-center gap-1">
               <div className="flex items-center">
                 <div className="h-0.5 w-2.5 bg-slate-400"></div>
-                <div className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white text-rose-500">
+                <div className="flex h-4 w-4 items-center justify-center rounded-full border border-slate-300 bg-white text-rose-500">
                   <Heart className="h-2.5 w-2.5 fill-current" />
                 </div>
                 <div className="h-0.5 w-2.5 bg-slate-400"></div>
@@ -177,12 +163,11 @@ export default function PohonNasab() {
           ))}
         </div>
 
-        {/* Garis Vertikal & Percabangan ke Anak-Anak */}
         {anakList.length > 0 && (
           <div className="flex flex-col items-center">
             <div className="h-5 w-0.5 bg-slate-400"></div>
 
-            <div className="relative flex items-start justify-center gap-4 pt-4">
+            <div className="relative flex items-start justify-center gap-3 pt-4">
               {anakList.length > 1 && (
                 <div
                   className="absolute top-0 h-0.5 bg-slate-400"
@@ -206,7 +191,6 @@ export default function PohonNasab() {
     )
   }
 
-  // Pengelompokan Mode Daftar Kartu
   const daftarTampil = tabAktif === 'induk' ? dataInduk : dataMenantu
   const kelompokGenerasi = daftarTampil.reduce((acc, orang) => {
     const gen = orang.generasi_ke
@@ -220,11 +204,10 @@ export default function PohonNasab() {
 
   return (
     <div className="space-y-4 pb-24">
-      {/* Header Utama & Pemisah Tab Induk vs Menantu */}
       <div className="rounded-2xl bg-gradient-to-br from-emerald-800 to-emerald-950 p-4 text-white shadow-md">
         <h1 className="text-lg font-bold tracking-tight">Pohon Nasab Bani Abdul Gofur</h1>
         <p className="mt-0.5 text-xs text-emerald-100">
-          Ketuk nama untuk melihat biodata lengkap, profesi, domisili & silsilah.
+          Ketuk kotak nama untuk melihat biodata lengkap, profesi & domisili.
         </p>
 
         <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl bg-emerald-950/70 p-1 text-xs font-semibold">
@@ -250,7 +233,6 @@ export default function PohonNasab() {
         </div>
       </div>
 
-      {/* Baris Kontrol: Mode Bagan Pohon vs Daftar Kartu + Tombol Download PNG */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-xs">
         <div className="flex gap-1">
           <button
@@ -287,14 +269,13 @@ export default function PohonNasab() {
         </button>
       </div>
 
-      {/* Legenda Warna Kotak Nama */}
-      <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-200/80 bg-white py-2 px-3 text-[11px] text-slate-600">
+      <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-[11px] text-slate-600">
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded border-2 border-emerald-500 bg-white"></span>
+          <span className="h-3 w-3 rounded border-2 border-emerald-600 bg-white"></span>
           Hidup
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded border-2 border-amber-400 bg-amber-50"></span>
+          <span className="h-3 w-3 rounded border-2 border-amber-500 bg-amber-50"></span>
           Menantu
         </span>
         <span className="flex items-center gap-1.5">
@@ -303,28 +284,17 @@ export default function PohonNasab() {
         </span>
       </div>
 
-      {tabAktif === 'menantu' && menantuFokus && (
-        <button
-          onClick={() => setMenantuFokus(null)}
-          className="flex items-center gap-1.5 rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Tampilkan Semua Jalur Menantu
-        </button>
-      )}
-
-      {/* TAMPILAN 1: BAGAN POHON VISUAL KOTAK NAMA BERCABANG */}
       {modeTampilan === 'bagan' && (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div ref={baganRef} className="min-w-max bg-white p-6">
-            <div className="mb-6 text-center">
-              <h2 className="text-base font-extrabold uppercase tracking-wide text-emerald-900">
+            <div className="mb-5 text-center">
+              <h2 className="text-sm font-extrabold uppercase tracking-wide text-emerald-900">
                 {tabAktif === 'induk'
                   ? 'Silsilah Keluarga Besar Bani Abdul Gofur'
                   : 'Silsilah Nasab Jalur Menantu (Besan)'}
               </h2>
-              <p className="text-[11px] text-slate-400">
-                Geser ke kanan/kiri untuk melihat seluruh cabang keturunan
+              <p className="text-[10px] text-slate-400">
+                Geser ke kanan/kiri untuk menelusuri cabang keturunan
               </p>
             </div>
 
@@ -351,7 +321,6 @@ export default function PohonNasab() {
         </div>
       )}
 
-      {/* TAMPILAN 2: MODE DAFTAR KARTU & PENCARIAN */}
       {modeTampilan === 'daftar' && (
         <div className="space-y-4">
           <div className="relative">
@@ -385,38 +354,35 @@ export default function PohonNasab() {
                     <div
                       key={orang.id}
                       onClick={() => setProfilTerpilih(orang)}
-                      className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 shadow-xs ${
+                      className={`cursor-pointer rounded-xl border p-3 shadow-xs ${
                         isWafat
                           ? 'border-slate-300 bg-gradient-to-r from-white to-slate-200/80 text-slate-700'
                           : 'border-emerald-200 bg-white text-slate-800'
                       }`}
                     >
-                      <div>
-                        <h3 className="text-sm font-bold">
-                          {isWafat ? (orang.jenis_kelamin === 'L' ? 'Alm. ' : 'Almh. ') : ''}
-                          {[orang.gelar_depan, orang.nama_lengkap, orang.gelar_belakang]
-                            .filter(Boolean)
-                            .join(' ')}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          {orang.jenis_kelamin === 'L' ? 'bin ' : 'binti '}
-                          {cariNamaById(orang.ayah_id)}
-                        </p>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-bold">
+                            {isWafat ? (orang.jenis_kelamin === 'L' ? 'Alm. ' : 'Almh. ') : ''}
+                            {[orang.gelar_depan, orang.nama_lengkap, orang.gelar_belakang]
+                              .filter(Boolean)
+                              .join(' ')}
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            {orang.jenis_kelamin === 'L' ? 'bin ' : 'binti '}
+                            {cariNamaById(orang.ayah_id)}
+                          </p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            isWafat
+                              ? 'bg-slate-200 text-slate-600'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {isWafat ? 'Wafat' : 'Hidup'}
+                        </span>
                       </div>
-
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                          isWafat
-                            ? 'border border-slate-300 bg-slate-100 text-slate-600'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {isWafat
-                          ? orang.tahun_wafat
-                            ? `Wafat ${orang.tahun_wafat}`
-                            : 'Wafat'
-                          : 'Hidup'}
-                      </span>
                     </div>
                   )
                 })}
@@ -426,7 +392,6 @@ export default function PohonNasab() {
         </div>
       )}
 
-      {/* Modal Kartu Biodata Terpisah */}
       {profilTerpilih && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
@@ -437,7 +402,7 @@ export default function PohonNasab() {
                     ? 'Biodata Jalur Menantu'
                     : 'Biodata Dzurriyyah'}
                 </span>
-                <h2 className="mt-1 text-lg font-extrabold text-slate-800">
+                <h2 className="mt-1 text-base font-extrabold text-slate-800">
                   {profilTerpilih.status_hidup === 'wafat'
                     ? profilTerpilih.jenis_kelamin === 'L'
                       ? 'Alm. '
