@@ -10,22 +10,19 @@ import {
   XCircle,
 } from 'lucide-react'
 
-export default function InputNasab() {
+export default function InputNasab({ sesiPengguna }) {
   const [daftarCabang, setDaftarCabang] = useState([])
   const [daftarAnggota, setDaftarAnggota] = useState([])
-  const [modeForm, setModeForm] = useState('anggota') // 'anggota' | 'cabang'
+  const [modeForm, setModeForm] = useState('anggota')
   const [pesanSukses, setPesanSukses] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // Penanda apakah sedang mode EDIT
   const [idEdit, setIdEdit] = useState(null)
 
-  // State Form Tambah Cabang (Putra/Putri Abdul Gofur)
   const [urutanAnak, setUrutanAnak] = useState(1)
   const [namaCabang, setNamaCabang] = useState('')
   const [jenisJalur, setJenisJalur] = useState('putra')
 
-  // State Form Tambah / Edit Anggota Nasab & Menantu
   const [kelompokNasab, setKelompokNasab] = useState('induk_abdul_gofur')
   const [arahSilsilah, setArahSilsilah] = useState('dzurriyyah_bawah')
   const [cabangId, setCabangId] = useState('')
@@ -88,7 +85,6 @@ export default function InputNasab() {
     setIkutArwahPusat(true)
   }
 
-  // Isi formulir otomatis saat tombol EDIT diklik
   function mulaiEditAnggota(orang) {
     setIdEdit(orang.id)
     setKelompokNasab(orang.kelompok_nasab || 'induk_abdul_gofur')
@@ -193,13 +189,14 @@ export default function InputNasab() {
       ikut_arwah_pusat: ikutArwahPusat,
     }
 
+    const namaLengkapGelar = [gelarDepan, namaLengkap].filter(Boolean).join(' ')
+    const dataSebelumnya = idEdit ? daftarAnggota.find((a) => a.id === idEdit) : null
+
     let error
     if (idEdit) {
-      // Mode UPDATE (Edit data yang sudah ada)
       const res = await supabase.from('anggota_nasab').update(payload).eq('id', idEdit)
       error = res.error
     } else {
-      // Mode INSERT (Tambah data baru)
       const res = await supabase.from('anggota_nasab').insert([payload])
       error = res.error
     }
@@ -208,6 +205,38 @@ export default function InputNasab() {
     if (error) {
       alert('Gagal menyimpan data nasab: ' + error.message)
     } else {
+      // Pemicu Notifikasi Otomatis (Anggota Baru / Kabar Wafat)
+      const baruWafat =
+        statusHidup === 'wafat' && (!dataSebelumnya || dataSebelumnya.status_hidup !== 'wafat')
+
+      if (baruWafat) {
+        await supabase.from('notifikasi_keluarga').insert([
+          {
+            kategori: 'wafat',
+            judul: '🤲 Kabar Duka / Pembaruan Daftar Arwah',
+            pesan: `Inna lillahi wa inna ilaihi raji'un. ${
+              jenisKelamin === 'L' ? 'Alm.' : 'Almh.'
+            } ${namaLengkapGelar} telah tercatat wafat${
+              tahunWafat ? ` (${tahunWafat})` : ''
+            } dan masuk ke daftar arwah tahlil keluarga.`,
+            cabang_id: null,
+            dibuat_oleh: sesiPengguna?.nama || 'Admin',
+          },
+        ])
+      } else if (!idEdit) {
+        await supabase.from('notifikasi_keluarga').insert([
+          {
+            kategori: 'anggota_baru',
+            judul: '🌳 Anggota Silsilah Baru Ditambahkan',
+            pesan: `${namaLengkapGelar} telah ditambahkan ke dalam Pohon Nasab Bani Abdul Gofur oleh ${
+              sesiPengguna?.nama || 'Admin'
+            }.`,
+            cabang_id: null,
+            dibuat_oleh: sesiPengguna?.nama || 'Admin',
+          },
+        ])
+      }
+
       setPesanSukses(
         idEdit
           ? `Perubahan data "${namaLengkap}" berhasil disimpan!`
@@ -219,8 +248,7 @@ export default function InputNasab() {
   }
 
   return (
-    <div className="space-y-4 pb-24">
-      {/* Header Panel Admin */}
+    <div className="space-y-4 pb-6">
       <div className="rounded-2xl bg-gradient-to-br from-emerald-800 to-emerald-950 p-4 text-white shadow-md">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-emerald-300" />
@@ -259,7 +287,6 @@ export default function InputNasab() {
         </div>
       )}
 
-      {/* TAB 1: KELOLA CABANG PUTRA / PUTRI */}
       {modeForm === 'cabang' && (
         <div className="space-y-4">
           <form
@@ -358,7 +385,6 @@ export default function InputNasab() {
         </div>
       )}
 
-      {/* TAB 2: FORM INPUT / EDIT ANGGOTA + DAFTAR KELOLA DATA */}
       {modeForm === 'anggota' && (
         <div className="space-y-4">
           <form
@@ -641,7 +667,6 @@ export default function InputNasab() {
             </button>
           </form>
 
-          {/* DAFTAR DATA TERSIMPAN (TOMBOL EDIT & HAPUS) */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Kelola Data Anggota Terdaftar ({daftarAnggota.length})
