@@ -75,7 +75,6 @@ export default function App() {
       .maybeSingle()
 
     if (ada) {
-      // Jika Super Admin mengubah perannya di database, otomatis ikuti peran terbaru
       const peranTerbaru =
         dataSesi.peran === 'super_admin' ? 'super_admin' : ada.peran || dataSesi.peran
       await supabase
@@ -211,9 +210,9 @@ export default function App() {
                 onChange={(e) => setPeranMasuk(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800"
               >
-                <option value="anggota">Anggota Keluarga (Akses Nasab, Tahlil, WAG & Kas Cabang)</option>
-                <option value="admin_cabang">Admin Cabang Putra/Putri (Input Data & Kas Cabang)</option>
-                <option value="super_admin">Admin Pusat / Super Admin (Akses Semua Jalur)</option>
+                <option value="anggota">Anggota Keluarga</option>
+                <option value="admin_cabang">Admin Cabang</option>
+                <option value="super_admin">Admin Pusat</option>
               </select>
             </div>
 
@@ -285,7 +284,6 @@ export default function App() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          {/* Tombol Daftar Anggota Bergabung */}
           <button
             onClick={() => {
               muatDaftarPengguna()
@@ -297,7 +295,6 @@ export default function App() {
             <Users className="h-3.5 w-3.5" />
           </button>
 
-          {/* Tombol Lonceng Notifikasi */}
           <button
             onClick={bukaPanelNotifikasi}
             className="relative rounded-lg bg-slate-100 p-1.5 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
