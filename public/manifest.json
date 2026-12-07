@@ -1,0 +1,16 @@
+{
+  "name": "Bani KH. Abdul Gofur",
+  "short_name": "Bani Abdul Gofur",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#064e3b",
+  "theme_color": "#065f46",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
