@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { Wallet, ArrowDownLeft, ArrowUpRight, Plus, CheckCircle2, Trash2 } from 'lucide-react'
+import { Wallet, ArrowDownLeft, ArrowUpRight, Plus, CheckCircle2, Trash2, Lock } from 'lucide-react'
 
-export default function KasHaul() {
+export default function KasHaul({ sesiPengguna }) {
   const [daftarCabang, setDaftarCabang] = useState([])
-  const [lingkupAktif, setLingkupAktif] = useState('pusat') // 'pusat' | id_cabang
+  const [lingkupAktif, setLingkupAktif] = useState('pusat')
   const [transaksi, setTransaksi] = useState([])
   const [tampilForm, setTampilForm] = useState(false)
   const [pesanSukses, setPesanSukses] = useState('')
   const [loading, setLoading] = useState(true)
 
-  // State Form Transaksi Kas
   const [jenisTransaksi, setJenisTransaksi] = useState('pemasukan')
   const [kategori, setKategori] = useState('Iuran Haul')
   const [nominal, setNominal] = useState('')
@@ -20,9 +19,16 @@ export default function KasHaul() {
     new Date().toISOString().split('T')[0]
   )
 
+  const isSuperAdmin = sesiPengguna?.peran === 'super_admin'
+  const isAdminCabang = sesiPengguna?.peran === 'admin_cabang'
+
+  // Hak mencatat kas: Pusat hanya oleh Super Admin; Cabang oleh Super Admin atau Admin Cabang terkait
+  const bolehCatatKas =
+    isSuperAdmin || (isAdminCabang && lingkupAktif === sesiPengguna?.cabang_id)
+
   useEffect(() => {
     muatDataKas()
-  }, [])
+  }, [sesiPengguna])
 
   async function muatDataKas() {
     setLoading(true)
@@ -30,7 +36,15 @@ export default function KasHaul() {
       .from('cabang_keluarga')
       .select('*')
       .order('urutan_anak', { ascending: true })
-    if (cabang) setDaftarCabang(cabang)
+
+    if (cabang) {
+      // PRIVASI KAS CABANG: Super Admin melihat semua cabang; non-Super Admin hanya cabangnya sendiri
+      const cabangTerfilter = cabang.filter((c) => {
+        if (isSuperAdmin) return true
+        return sesiPengguna?.cabang_id && c.id === sesiPengguna.cabang_id
+      })
+      setDaftarCabang(cabangTerfilter)
+    }
 
     const { data: kas } = await supabase
       .from('transaksi_kas')
@@ -41,9 +55,9 @@ export default function KasHaul() {
     setLoading(false)
   }
 
-  // Filter transaksi sesuai tab Pusat atau Cabang Putra/Putri
   const transaksiTampil = transaksi.filter((t) => {
     if (lingkupAktif === 'pusat') return t.lingkup_kas === 'pusat'
+    if (!isSuperAdmin && lingkupAktif !== sesiPengguna?.cabang_id) return false
     return t.lingkup_kas === 'cabang' && t.cabang_id === lingkupAktif
   })
 
@@ -67,6 +81,7 @@ export default function KasHaul() {
 
   async function simpanTransaksi(e) {
     e.preventDefault()
+    if (!bolehCatatKas) return
     setPesanSukses('')
 
     const payload = {
@@ -85,6 +100,21 @@ export default function KasHaul() {
     if (error) {
       alert('Gagal mencatat kas: ' + error.message)
     } else {
+      // Kirim notifikasi laporan kas
+      await supabase.from('notifikasi_keluarga').insert([
+        {
+          kategori: 'kas',
+          judul: `💰 Kas ${lingkupAktif === 'pusat' ? 'Pusat' : 'Cabang'} (${
+            jenisTransaksi === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'
+          })`,
+          pesan: `${keterangan} sebesar ${formatRupiah(Number(nominal))} dicatat oleh ${
+            sesiPengguna?.nama || 'Bendahara'
+          }.`,
+          cabang_id: lingkupAktif === 'pusat' ? null : lingkupAktif,
+          dibuat_oleh: sesiPengguna?.nama,
+        },
+      ])
+
       setPesanSukses('Catatan kas berhasil disimpan!')
       setNominal('')
       setNamaPenyetor('')
@@ -95,35 +125,46 @@ export default function KasHaul() {
   }
 
   async function hapusTransaksi(id) {
+    if (!bolehCatatKas) return
     if (!window.confirm('Hapus catatan transaksi kas ini?')) return
     await supabase.from('transaksi_kas').delete().eq('id', id)
     muatDataKas()
   }
 
   return (
-    <div className="space-y-4 pb-24">
-      {/* Header & Pemilih Buku Kas (Pusat vs Cabang Putra/Putri) */}
+    <div className="space-y-4 pb-6">
       <div className="rounded-2xl bg-gradient-to-br from-emerald-800 to-emerald-950 p-4 text-white shadow-md">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Wallet className="h-5 w-5 text-emerald-300" />
-            <h1 className="text-lg font-bold">Kas Haul Bani Abdul Gofur</h1>
+            <h1 className="text-lg font-bold">Kas Haul Keluarga</h1>
           </div>
-          <button
-            onClick={() => setTampilForm(!tampilForm)}
-            className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-emerald-950 shadow hover:bg-amber-400"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {tampilForm ? 'Tutup Form' : 'Catat Kas'}
-          </button>
+
+          {bolehCatatKas ? (
+            <button
+              onClick={() => setTampilForm(!tampilForm)}
+              className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-emerald-950 shadow hover:bg-amber-400"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {tampilForm ? 'Tutup Form' : 'Catat Kas'}
+            </button>
+          ) : (
+            <span className="flex items-center gap-1 rounded-full bg-emerald-900/90 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
+              <Lock className="h-3 w-3" />
+              Privat Jalur
+            </span>
+          )}
         </div>
 
-        {/* Pilihan Buku Kas */}
+        {/* Pilihan Buku Kas (Hanya Pusat + Cabang Milik Pengguna) */}
         <div className="mt-3">
           <select
             value={lingkupAktif}
-            onChange={(e) => setLingkupAktif(e.target.value)}
-            className="w-full rounded-xl bg-emerald-950/80 px-3 py-2 text-xs font-bold text-white border border-emerald-700 focus:outline-none"
+            onChange={(e) => {
+              setLingkupAktif(e.target.value)
+              setTampilForm(false)
+            }}
+            className="w-full rounded-xl border border-emerald-700 bg-emerald-950/80 px-3 py-2 text-xs font-bold text-white focus:outline-none"
           >
             <option value="pusat">🏛️ Buku Kas Haul Pusat (Bani Abdul Gofur)</option>
             {daftarCabang.map((c) => (
@@ -165,8 +206,7 @@ export default function KasHaul() {
         </div>
       )}
 
-      {/* Form Input Pemasukan / Pengeluaran Kas */}
-      {tampilForm && (
+      {tampilForm && bolehCatatKas && (
         <form
           onSubmit={simpanTransaksi}
           className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -231,7 +271,7 @@ export default function KasHaul() {
               <label className="text-xs font-semibold text-slate-600">Nama Penyetor / Donatur</label>
               <input
                 type="text"
-                placeholder="Contoh: Kel. H. Ahmad (Putra 1)"
+                placeholder="Contoh: Kel. H. Ahmad"
                 value={namaPenyetor}
                 onChange={(e) => setNamaPenyetor(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
@@ -244,7 +284,7 @@ export default function KasHaul() {
             <input
               type="text"
               required
-              placeholder="Contoh: Iuran Haul ke-28 Bani Abdul Gofur"
+              placeholder="Contoh: Iuran Haul Bani Abdul Gofur"
               value={keterangan}
               onChange={(e) => setKeterangan(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
@@ -260,7 +300,6 @@ export default function KasHaul() {
         </form>
       )}
 
-      {/* Daftar Riwayat Mutasi Kas */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
           Riwayat Mutasi Dana ({transaksiTampil.length})
@@ -309,13 +348,15 @@ export default function KasHaul() {
                       {isMasuk ? '+' : '-'}
                       {formatRupiah(item.nominal)}
                     </span>
-                    <button
-                      onClick={() => hapusTransaksi(item.id)}
-                      className="rounded p-1 text-slate-400 hover:text-rose-600"
-                      title="Hapus"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {bolehCatatKas && (
+                      <button
+                        onClick={() => hapusTransaksi(item.id)}
+                        className="rounded p-1 text-slate-400 hover:text-rose-600"
+                        title="Hapus"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               )
