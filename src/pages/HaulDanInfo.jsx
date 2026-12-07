@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import {
-  Calendar,
   Megaphone,
   FileEdit,
   MapPin,
@@ -12,14 +11,13 @@ import {
 } from 'lucide-react'
 
 export default function HaulDanInfo({ sesiPengguna }) {
-  const [tabAktif, setTabAktif] = useState('kalender') // 'kalender' | 'mading' | 'layanan'
+  const [tabAktif, setTabAktif] = useState('kalender')
   const [daftarAgenda, setDaftarAgenda] = useState([])
   const [daftarInfo, setDaftarInfo] = useState([])
   const [daftarPengajuan, setDaftarPengajuan] = useState([])
   const [daftarCabang, setDaftarCabang] = useState([])
   const [pesanSukses, setPesanSukses] = useState('')
 
-  // Form Kalender
   const [judulAgenda, setJudulAgenda] = useState('')
   const [tanggalMasehi, setTanggalMasehi] = useState('')
   const [tanggalHijriah, setTanggalHijriah] = useState('')
@@ -27,12 +25,10 @@ export default function HaulDanInfo({ sesiPengguna }) {
   const [lokasiAcara, setLokasiAcara] = useState('')
   const [deskripsiAgenda, setDeskripsiAgenda] = useState('')
 
-  // Form Mading Info
   const [kategoriInfo, setKategoriInfo] = useState('pengumuman')
   const [judulInfo, setJudulInfo] = useState('')
   const [isiKonten, setIsiKonten] = useState('')
 
-  // Form Layanan Pengajuan Update Data Mandiri
   const [cabangPengaju, setCabangPengaju] = useState('')
   const [jenisPengajuan, setJenisPengajuan] = useState('tambah_anak')
   const [detailPengajuan, setDetailPengajuan] = useState('')
@@ -84,6 +80,18 @@ export default function HaulDanInfo({ sesiPengguna }) {
       },
     ])
     if (!error) {
+      await supabase.from('notifikasi_keluarga').insert([
+        {
+          kategori: 'acara',
+          judul: '📅 Jadwal Acara Keluarga Baru',
+          pesan: `${judulAgenda} pada tanggal ${tanggalMasehi}${
+            lokasiAcara ? ` di ${lokasiAcara}` : ''
+          }.`,
+          cabang_id: null,
+          dibuat_oleh: sesiPengguna?.nama || 'Pengurus',
+        },
+      ])
+
       setPesanSukses('Jadwal acara berhasil ditambahkan!')
       setJudulAgenda('')
       setTanggalMasehi('')
@@ -105,6 +113,16 @@ export default function HaulDanInfo({ sesiPengguna }) {
       },
     ])
     if (!error) {
+      await supabase.from('notifikasi_keluarga').insert([
+        {
+          kategori: kategoriInfo === 'kabar_duka' ? 'wafat' : 'acara',
+          judul: `📢 ${judulInfo}`,
+          pesan: isiKonten.slice(0, 120) + (isiKonten.length > 120 ? '...' : ''),
+          cabang_id: null,
+          dibuat_oleh: sesiPengguna?.nama || 'Pengurus',
+        },
+      ])
+
       setPesanSukses('Berita / informasi keluarga berhasil diterbitkan!')
       setJudulInfo('')
       setIsiKonten('')
@@ -138,7 +156,7 @@ export default function HaulDanInfo({ sesiPengguna }) {
   }
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-6">
       <div className="rounded-2xl bg-gradient-to-br from-emerald-800 to-emerald-950 p-4 text-white shadow-md">
         <h1 className="text-lg font-bold">Kalender Haul, Info & Layanan</h1>
         <p className="mt-0.5 text-xs text-emerald-100">
@@ -180,7 +198,6 @@ export default function HaulDanInfo({ sesiPengguna }) {
         </div>
       )}
 
-      {/* TAB 1: KALENDER HAUL & AGENDA */}
       {tabAktif === 'kalender' && (
         <div className="space-y-4">
           {isAdmin && (
@@ -289,7 +306,6 @@ export default function HaulDanInfo({ sesiPengguna }) {
         </div>
       )}
 
-      {/* TAB 2: MADING INFORMASI KELUARGA */}
       {tabAktif === 'mading' && (
         <div className="space-y-4">
           {isAdmin && (
@@ -361,7 +377,6 @@ export default function HaulDanInfo({ sesiPengguna }) {
         </div>
       )}
 
-      {/* TAB 3: LAYANAN PENGAJUAN PEMBARUAN DATA MANDIRI */}
       {tabAktif === 'layanan' && (
         <div className="space-y-4">
           <form
